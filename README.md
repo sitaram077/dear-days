@@ -36,11 +36,11 @@ On sign-in, non-empty legacy values at `localStorage` keys `journal:YYYY-MM-DD` 
 ## GitHub Pages deployment
 
 1. Set the repository's Pages source to **GitHub Actions**.
-2. Add these repository **Actions secrets**: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, and `VITE_FIREBASE_APP_ID`. Add `VITE_BASE_PATH` as a repository variable with `/<repository-name>/` for a project site. For a user/org site, use `/`.
+2. Add these repository **Actions variables**: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, and `VITE_FIREBASE_APP_ID`. Set `VITE_BASE_PATH` to `/dear-days/`. Firebase Web API configuration is public client configuration; do not add service account credentials to Actions or this repository.
 3. Add the published host to Firebase Authentication's authorized domains.
 4. Push to `main`; the workflow builds and publishes `dist/`.
 
-The configuration values are compiled into a public browser app, so repository secrets keep them out of source control but are not a substitute for Firebase rules. Rules and authentication enforce privacy.
+The configuration values are compiled into a public browser app and are not a substitute for Firebase rules. Rules and authentication enforce privacy.
 
 ## Checks
 
