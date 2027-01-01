@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My 2027 journal</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&amp;family=IM+Fell+English+SC&amp;family=Caveat:wght@700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:100%;height:100vh;min-height:600px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;background:{{ paper }};color:{{ ink }};color-scheme:{{ scheme }}">
+<svg aria-hidden="true" width="100%" height="100%" style="position:absolute;inset:0;opacity:{{ grain }};pointer-events:none">
+<filter id="g1280"><feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="5" seed="7"></feTurbulence><feColorMatrix values="0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 0 0 0 2.2 -.8"></feColorMatrix></filter>
+<rect width="100%" height="100%" filter="url(#g1280)"></rect>
+</svg>
+<div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px {{ burn }},inset 44px 0 30px -12px {{ burn }}"></div>
+<svg aria-hidden="true" width="100%" height="100%" style="position:absolute;inset:0;opacity:.1;pointer-events:none" stroke="{{ ink }}" fill="none"><line x1="85%" y1="45%" x2="0" y2="0"></line><line x1="85%" y1="45%" x2="50%" y2="0"></line><line x1="85%" y1="45%" x2="100%" y2="0"></line><line x1="85%" y1="45%" x2="100%" y2="45%"></line><line x1="85%" y1="45%" x2="100%" y2="100%"></line><line x1="85%" y1="45%" x2="50%" y2="100%"></line><line x1="85%" y1="45%" x2="0" y2="100%"></line><line x1="85%" y1="45%" x2="0" y2="45%"></line><line x1="85%" y1="45%" x2="0" y2="72%"></line><line x1="85%" y1="45%" x2="0" y2="20%"></line><circle cx="85%" cy="45%" r="90"></circle><circle cx="85%" cy="45%" r="98"></circle></svg>
+<div aria-hidden="true" style="position:absolute;inset:14px;border:3px double {{ ink }};outline:1px solid {{ ink }};outline-offset:3px;opacity:.55;pointer-events:none"></div>
+<div aria-hidden="true" style="position:absolute;top:0;bottom:0;left:30px;border-left:3px dashed {{ ink }};opacity:.6"></div>
+<div style="position:relative;display:flex;justify-content:flex-end;gap:8px;padding:12px 32px 0">
+<button type="button" aria-label="Open calendar" aria-expanded="{{ open }}" onClick="{{ toggle }}" style="font:400 22px 'IM Fell English SC',serif;color:{{ ink }};background:transparent;border:2px solid {{ ink }};border-radius:10px;padding:2px 8px;min-height:44px;cursor:pointer"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="display:block;margin:auto"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10H21M8 3V7M16 3V7M7 14H9M11 14H13M15 14H17M7 17H9M11 17H13"></path></svg></button>
+<button type="button" onClick="{{ flip }}" style="font:400 22px 'IM Fell English SC',serif;color:{{ ink }};background:transparent;border:2px solid {{ ink }};border-radius:10px;padding:2px 8px;min-height:44px;cursor:pointer">{{ mode }}</button>
+</div>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;z-index:5;top:68px;right:32px;width:332px;box-sizing:border-box;padding:10px;background:radial-gradient(circle,{{ paper }} 55%,{{ edge }});color:{{ ink }};border:3px double {{ ink }};outline:1px solid {{ ink }};outline-offset:3px;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 24px {{ burn }};font:400 18px 'IM Fell English SC',serif">
+<div style="display:flex;justify-content:space-between;align-items:center"><button type="button" aria-label="Previous month" onClick="{{ prev }}" style="width:44px;height:44px;font:400 22px 'IM Fell English SC',serif;color:{{ ink }};background:transparent;border:0;cursor:pointer">&lt;</button><span style="font-size:22px;text-shadow:{{ press }}">{{ month }}</span><button type="button" aria-label="Next month" onClick="{{ next }}" style="width:44px;height:44px;font:400 22px 'IM Fell English SC',serif;color:{{ ink }};background:transparent;border:0;cursor:pointer">&gt;</button></div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;border-top:1px solid {{ ink }}">
+<span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+<sc-for list="{{ cells }}" as="c" hint-placeholder-count="35"><button type="button" aria-label="{{ c.aria }}" disabled="{{ c.blank }}" onClick="{{ c.pick }}" style="height:44px;padding:0;font:inherit;color:{{ ink }};background:transparent;border:{{ c.ring }};border-radius:50%;cursor:pointer">{{ c.n }}</button></sc-for>
+</div>
+</div>
+</sc-if>
+<h1 style="position:relative;margin:0;padding:0 110px 12px ;padding-left:110px;font:400 84px/1.25 'Pinyon Script',cursive;color:{{ dateInk }};text-shadow:{{ press }}">{{ day }}</h1>
+<textarea aria-label="Journal entry" placeholder="Here begins today’s log..." value="{{ text }}" onChange="{{ write }}" style="position:relative;flex:1;min-height:0;resize:none;border:0;border-top:3px double {{ ink }};background-color:transparent;color:{{ ink }};padding:0 110px 0 110px;margin-bottom:44px;font:700 32px/40px Caveat,cursive;background-image:repeating-linear-gradient(transparent 0 38px,{{ rule }} 38px 40px);background-attachment:local"></textarea>
+<div role="status" style="position:absolute;bottom:2px;left:0;right:0;text-align:center;font:700 16px Caveat,cursive">{{ status }}</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  state = { date: '2027-01-01', text: '', status: '', dark: false, open: false, m: 0 };
+  componentDidMount() {
+    const n = new Date();
+    const p = v => String(v).padStart(2, '0');
+    try { this.setState({ dark: localStorage.getItem('journal:dark') === '1' }); } catch (e) {}
+    this.load(n.getFullYear() === 2027 ? '2027-' + p(n.getMonth() + 1) + '-' + p(n.getDate()) : '2027-01-01');
+  }
+  load(date) {
+    let text = '';
+    try { text = localStorage.getItem('journal:' + date) || ''; } catch (e) {}
+    this.setState({ date, text, status: '', open: false, m: Number(date.slice(5, 7)) - 1 });
+  }
+  renderVals() {
+    const d = this.state.dark;
+    const m = this.state.m;
+    const p = v => String(v).padStart(2, '0');
+    const cells = [];
+    const lead = (new Date(2027, m, 1).getDay() + 6) % 7;
+    for (let i = 0; i < lead; i++) cells.push({ n: '', aria: 'empty', blank: true, ring: '0', pick: () => {} });
+    for (let i = 1; i <= new Date(2027, m + 1, 0).getDate(); i++) {
+      const key = '2027-' + p(m + 1) + '-' + p(i);
+      cells.push({ n: i, aria: key, blank: false, ring: key === this.state.date ? '3px double' : '0', pick: () => this.load(key) });
+    }
+    return {
+      date: this.state.date, text: this.state.text, status: this.state.status,
+      day: new Date(this.state.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      paper: d ? '#35271a' : '#e6d2a3', ink: d ? '#d9bd84' : '#3b2411', edge: d ? '#21170e' : '#cfae72', dateInk: d ? '#b99256' : '#3b2411',
+      rule: d ? 'rgba(232,211,162,.22)' : 'rgba(90,55,20,.32)',
+      burn: d ? 'rgba(0,0,0,.6)' : 'rgba(92,48,12,.3)',
+      grain: d ? 0.12 : 0.22, scheme: d ? 'dark' : 'light', mode: d ? 'Light' : 'Dark',
+      flip: () => {
+        try { localStorage.setItem('journal:dark', d ? '0' : '1'); } catch (e) {}
+        this.setState({ dark: !d });
+      },
+      cells, open: this.state.open,
+      month: new Date(2027, m, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+      short: new Date(this.state.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+      press: d ? '-1px -1px 0 rgba(0,0,0,.9), 1px 1px 0 rgba(255,222,160,.22)' : '0 1px 0 rgba(255,250,225,.95), 0 -1px 1px rgba(40,20,5,.55)',
+      toggle: () => this.setState({ open: !this.state.open }),
+      prev: () => this.setState({ m: Math.max(0, m - 1) }),
+      next: () => this.setState({ m: Math.min(11, m + 1) }),
+      write: e => {
+        const text = e.target.value;
+        let status = 'Saved here';
+        try { localStorage.setItem('journal:' + this.state.date, text); } catch (err) { status = 'Not saved!'; }
+        this.setState({ text, status });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
