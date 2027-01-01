@@ -42,9 +42,15 @@ On sign-in, non-empty legacy values at `localStorage` keys `journal:YYYY-MM-DD` 
 
 The configuration values are compiled into a public browser app and are not a substitute for Firebase rules. Rules and authentication enforce privacy.
 
+## Progressive Web App
+
+The app manifest, service worker, and icon URLs are scoped to `/dear-days/`. `vite-plugin-pwa` precaches the generated app shell and static assets and uses `index.html` for offline navigation. No runtime caching rules are configured, so Firebase Authentication and Firestore network responses are not put into the shared service-worker cache. Firestore's own offline persistence remains unchanged. New app builds show an in-app update prompt; the update action waits for a pending journal save before reloading.
+
+The custom **Install** button appears only after a supported browser exposes its install prompt and is hidden after installation or while running standalone. For local install/update checks, run `npm run build` and `npm run preview`; on Android, open the deployed HTTPS site in Chrome and use the install prompt or Chrome menu. Confirm offline behavior by loading the app once, then disabling network and reopening it. The offline shell does not promise that uncached journal entries are available.
+
 ## Checks
 
-Run `npm run build` for the production compile, `npm run dev` to try the UI, and `npm test` to run Firestore ownership and CRUD rules against the local Firestore emulator. The emulator test does not contact your live Firebase project. `npm test` requires Node 24 or newer and Java 25 or newer for the current Firebase CLI. After Console setup, manually verify Google sign-in, create/edit/reload/delete, date markers across year boundaries, offline edits followed by reconnect, and migration when a cloud date already exists. Image synchronization remains disabled.
+Run `npm run build` for the production compile, `npm run dev` to try the UI, and `npm test` to run Firestore ownership and CRUD rules against the local Firestore emulator. The emulator test does not contact your live Firebase project. `npm test` requires Node 24 or newer and Java 25 or newer for the current Firebase CLI. After deployment, manually verify Google sign-in, create/edit/reload/delete, date markers across year boundaries, PWA install, offline app-shell launch, and update prompts. Image synchronization remains disabled.
 
 ## Existing design files
 

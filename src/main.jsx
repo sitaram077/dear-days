@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { firebaseConfigured, firebaseMissing } from './firebase';
 import { watchAuth, signInGoogle, signOutUser } from './services/auth';
 import { deleteEntry, getEntry, importLegacy, listMonth, saveEntry } from './services/journal';
+import { registerSW } from 'virtual:pwa-register';
 import './style.css';
 
 const pad = n => String(n).padStart(2, '0');
@@ -19,7 +20,34 @@ function App() {
   const [marked, setMarked] = useState(new Set()), [loading, setLoading] = useState(false), [saveStatus, setSaveStatus] = useState('');
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [tagText, setTagText] = useState('');
   const [migrationMessage, setMigrationMessage] = useState('');
-  const saveTimer = useRef(null), pendingSave = useRef(null), loadedRef = useRef(false);
+  const [installPrompt, setInstallPrompt] = useState(null), [installed, setInstalled] = useState(false);
+  const [pwaUpdateReady, setPwaUpdateReady] = useState(false), [offlineShellReady, setOfflineShellReady] = useState(false);
+  const saveTimer = useRef(null), pendingSave = useRef(null), loadedRef = useRef(false), updateServiceWorker = useRef(null);
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    updateServiceWorker.current = registerSW({ immediate: true, onNeedRefresh: () => setPwaUpdateReady(true), onOfflineReady: () => setOfflineShellReady(true) });
+  }, []);
+
+  useEffect(() => {
+    const displayMode = window.matchMedia('(display-mode: standalone)');
+    const checkInstalled = () => setInstalled(displayMode.matches || navigator.standalone === true);
+    const onInstallPrompt = event => { event.preventDefault(); if (!displayMode.matches && navigator.standalone !== true) setInstallPrompt(event); };
+    const onAppInstalled = () => { setInstalled(true); setInstallPrompt(null); };
+    checkInstalled();
+    displayMode.addEventListener?.('change', checkInstalled);
+    window.addEventListener('beforeinstallprompt', onInstallPrompt);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      displayMode.removeEventListener?.('change', checkInstalled);
+      window.removeEventListener('beforeinstallprompt', onInstallPrompt);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#35271a' : '#e6d2a3');
+  }, [dark]);
 
   useEffect(() => {
     if (!firebaseConfigured) return;
@@ -89,14 +117,22 @@ function App() {
   const changeMonth = by => { const d = new Date(month.year, month.month + by, 1); setMonth({ year: d.getFullYear(), month: d.getMonth() }); };
   const cells = useMemo(() => { const lead = (new Date(month.year, month.month, 1).getDay() + 6) % 7; const days = new Date(month.year, month.month + 1, 0).getDate(); return [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]; }, [month]);
   const flip = () => { const value = !dark; setDark(value); try { localStorage.setItem('journal:dark', value ? '1' : '0'); } catch {} };
+  const installApp = async () => {
+    if (!installPrompt || installed) return;
+    try { await installPrompt.prompt(); await installPrompt.userChoice; }
+    finally { setInstallPrompt(null); }
+  };
+  const applyPwaUpdate = async () => { await flushPending(); await updateServiceWorker.current?.(true); };
   const addTag = e => { if ((e.key === 'Enter' || e.key === ',') && tagText.trim()) { e.preventDefault(); const next = tagText.trim().replace(/,$/, ''); if (next && !entry.tags.includes(next)) update('tags', [...entry.tags, next]); setTagText(''); } };
   const erase = async () => { if (!window.confirm('Delete this entire day’s entry and its images? This cannot be undone.')) return; setBusy(true); try { clearTimeout(saveTimer.current); pendingSave.current = null; await deleteEntry(user.uid, date); setEntry(initialEntry(date)); setMarked(old => { const next = new Set(old); next.delete(date); return next; }); setSaveStatus(''); setError(''); } catch (e) { setError(`Could not delete: ${e.message}`); } finally { setBusy(false); } };
 
-  if (!firebaseConfigured) return <div className={`setup-screen ${dark ? 'dark' : ''}`}><PaperDecor dark={dark}/><section className="setup-card"><h1>Before the first page…</h1><p>Connect this journal to your Firebase project by copying <code>.env.example</code> to <code>.env.local</code> and filling in the web app settings.</p><p className="muted">Missing: {firebaseMissing.map(k => k.replace('VITE_FIREBASE_', '').toLowerCase().replaceAll('_', ' ')).join(', ')}</p></section></div>;
-  if (!authReady) return <div className={`setup-screen ${dark ? 'dark' : ''}`}><PaperDecor dark={dark}/><p className="auth-message">Opening your journal…</p></div>;
-  if (!user) return <div className={`setup-screen ${dark ? 'dark' : ''}`}><PaperDecor dark={dark}/><section className="setup-card"><div className="auth-mark">✦</div><h1>My Journal</h1><p>A private place for the days you want to remember.</p><button className="ink-button" onClick={() => signInGoogle().catch(e => setAuthError(e.message))}>Continue with Google</button>{authError && <p className="error">{authError}</p>}<p className="muted">Your pages are private to your account.</p></section></div>;
+  const installButton = installPrompt && !installed && <button className="icon-button pwa-install" onClick={installApp}>Install</button>;
+  const updateNotice = pwaUpdateReady ? <aside className={`pwa-notice ${dark ? 'dark' : ''}`} role="status"><span>A fresh page is ready.</span><button onClick={() => void applyPwaUpdate()}>Update journal</button><button className="notice-dismiss" onClick={() => setPwaUpdateReady(false)}>Later</button></aside> : offlineShellReady ? <aside className={`pwa-notice ${dark ? 'dark' : ''}`} role="status"><span>Journal shell ready for offline use.</span><button className="notice-dismiss" onClick={() => setOfflineShellReady(false)}>Dismiss</button></aside> : null;
+  if (!firebaseConfigured) return <><div className={`setup-screen ${dark ? 'dark' : ''}`}><PaperDecor dark={dark}/><section className="setup-card"><h1>Before the first page…</h1><p>Connect this journal to your Firebase project by copying <code>.env.example</code> to <code>.env.local</code> and filling in the web app settings.</p><p className="muted">Missing: {firebaseMissing.map(k => k.replace('VITE_FIREBASE_', '').toLowerCase().replaceAll('_', ' ')).join(', ')}</p>{installButton}</section></div>{updateNotice}</>;
+  if (!authReady) return <><div className={`setup-screen ${dark ? 'dark' : ''}`}><PaperDecor dark={dark}/><p className="auth-message">Opening your journal…</p>{installButton}</div>{updateNotice}</>;
+  if (!user) return <><div className={`setup-screen ${dark ? 'dark' : ''}`}><PaperDecor dark={dark}/><section className="setup-card"><div className="auth-mark">✦</div><h1>My Journal</h1><p>A private place for the days you want to remember.</p><button className="ink-button" onClick={() => signInGoogle().catch(e => setAuthError(e.message))}>Continue with Google</button>{authError && <p className="error">{authError}</p>}<p className="muted">Your pages are private to your account.</p>{installButton}</section></div>{updateNotice}</>;
 
-  return <main className={`journal ${dark ? 'dark' : ''}`}><PaperDecor dark={dark}/><header className="toolbar"><span className="signed-in">{user.displayName || user.email}</span><div className="tools"><button className="icon-button" aria-label="Open calendar" aria-expanded={calendar} onClick={() => setCalendar(!calendar)}><CalendarIcon/></button><button className="icon-button theme-button" onClick={flip}>{dark ? 'Light' : 'Dark'}</button><button className="icon-button signout" onClick={async () => { try { await flushPending(); await signOutUser(); } catch (e) { setAuthError(e.message); } }}>Sign out</button></div></header>
+  return <><main className={`journal ${dark ? 'dark' : ''}`}><PaperDecor dark={dark}/><header className="toolbar"><span className="signed-in">{user.displayName || user.email}</span><div className="tools">{installButton}<button className="icon-button" aria-label="Open calendar" aria-expanded={calendar} onClick={() => setCalendar(!calendar)}><CalendarIcon/></button><button className="icon-button theme-button" onClick={flip}>{dark ? 'Light' : 'Dark'}</button><button className="icon-button signout" onClick={async () => { try { await flushPending(); await signOutUser(); } catch (e) { setAuthError(e.message); } }}>Sign out</button></div></header>
     {calendar && <section className="calendar" aria-label="Calendar"><div className="calendar-head"><button aria-label="Previous month" onClick={() => changeMonth(-1)}>‹</button><span>{new Date(month.year, month.month, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span><button aria-label="Next month" onClick={() => changeMonth(1)}>›</button></div><div className="calendar-grid weekdays">{'MTWTFSS'.split('').map((d, i) => <span key={i}>{d}</span>)}</div><div className="calendar-grid">{cells.map((day, i) => day ? <button key={i} aria-label={dateKey(month.year, month.month, day)} className={`${date === dateKey(month.year, month.month, day) ? 'selected' : ''} ${marked.has(dateKey(month.year, month.month, day)) ? 'has-entry' : ''}`} onClick={() => loadDate(dateKey(month.year, month.month, day))}>{day}</button> : <span key={i}/>)}</div></section>}
     <h1 className="date-heading">{labelDate(date)}</h1><section className="editor">
       {loading ? <div className="loading">Turning to that page…</div> : <><div className="entry-meta"><input aria-label="Entry title" placeholder="A title for today…" value={entry.title} onChange={e => update('title', e.target.value)}/><input aria-label="Mood" placeholder="Mood" value={entry.mood} onChange={e => update('mood', e.target.value)}/></div>
@@ -105,7 +141,7 @@ function App() {
       {entry.images.length > 0 && <div className="images">{entry.images.map(image => <figure className="image-unavailable" key={image.path || image.name}><span>Image sync unavailable</span><small>{image.name || 'Journal image'}</small></figure>)}</div>}
       <div className="editor-actions"><button type="button" disabled title="Image synchronization is unavailable on this Spark setup">Add image</button><span className="image-note">Cloud image sync isn’t configured.</span><button className="delete-button" onClick={erase} disabled={busy || !(entry.title || entry.content || entry.mood || entry.tags.length || entry.images.length)}>Tear out page</button></div></>}
     </section><footer className="status" role="status">{busy ? 'Working…' : saveStatus}{error && <span className="error">{error}</span>}{migrationMessage && <span>{migrationMessage}</span>}</footer>
-  </main>;
+  </main>{updateNotice}</>;
 }
 
 function PaperDecor({ dark }) { return <><svg className="grain" aria-hidden="true"><filter id="grain-filter"><feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="5" seed="7"/><feColorMatrix values="0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 0 0 0 2.2 -.8"/></filter><rect width="100%" height="100%" filter="url(#grain-filter)"/></svg><div className="burn" aria-hidden="true"/><div className="border" aria-hidden="true"/><div className="margin-line" aria-hidden="true"/></>; }
